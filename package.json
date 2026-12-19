@@ -3,6 +3,7 @@
   "version": "0.2.1",
   "private": true,
   "scripts": {
+    "preinstall": "node scripts/unpack-source.js",
     "dev": "next dev -p 3000 2>&1 | tee dev.log",
     "build": "node scripts/unpack-source.js && prisma generate && node scripts/init-db.js && node scripts/seed.js && node scripts/restore-binary-assets.js && next build && cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/",
     "start": "NODE_ENV=production bun .next/standalone/server.js 2>&1 | tee server.log",
