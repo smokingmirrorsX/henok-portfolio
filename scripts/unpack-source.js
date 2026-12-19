@@ -17,7 +17,37 @@ const zlib = require("zlib");
 
 const root = process.cwd();
 
-function main() {
+const LEGACY_PORTRAIT_URL =
+  "https://raw.githubusercontent.com/smokingmirrorsX/Henok-Kalyu-s-Portfolio/main/public/henok-portrait.webp";
+
+/**
+ * Fetches the 5MB portrait original (webp) from the legacy public repo when
+ * neither the webp nor the converted jpg is present, so
+ * restore-binary-assets.js can convert it with sharp during the build.
+ * Non-fatal: on failure the build continues and only the portrait is missing.
+ */
+async function fetchPortraitWebp() {
+  const webpPath = path.join(root, "public", "henok-portrait.webp");
+  const jpgPath = path.join(
+    root,
+    "public",
+    "uploads",
+    "henok-kalayu-portrait.jpg"
+  );
+  if (fs.existsSync(webpPath) || fs.existsSync(jpgPath)) return;
+  try {
+    const res = await fetch(LEGACY_PORTRAIT_URL);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const buf = Buffer.from(await res.arrayBuffer());
+    fs.mkdirSync(path.dirname(webpPath), { recursive: true });
+    fs.writeFileSync(webpPath, buf);
+    console.log(`[unpack] fetched portrait webp (${buf.length} bytes)`);
+  } catch (e) {
+    console.log("[unpack] portrait fetch failed (" + e.message + ")");
+  }
+}
+
+async function main() {
   // Expanded-state guard: src/lib/auth.ts only exists in the current tree.
   if (fs.existsSync(path.join(root, "src", "lib", "auth.ts"))) {
     console.log("[unpack] source already expanded, nothing to do");
@@ -76,6 +106,10 @@ function main() {
     }
   }
   console.log(`[unpack] expanded ${files} files from source bundle`);
+  await fetchPortraitWebp();
 }
 
-main();
+main().catch((e) => {
+  console.error("[unpack] failed:", e);
+  process.exit(1);
+});
